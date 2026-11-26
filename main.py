@@ -13,11 +13,28 @@ ENTRY = (
 )
 
 
+def output_path():
+    """Resolve the entry file path.
+
+    Honors MAKEFUN_OUTPUT_DIR so the entry can be written to a custom
+    location (e.g. a scratch dir in CI); defaults to /output.
+    """
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    return os.path.join(out_dir, "entry.txt")
+
+
 def main():
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
+    path = output_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
         f.write(ENTRY)
-    os.chmod("/output/entry.txt", 0o644)
+    os.chmod(path, 0o644)
+    # Verify the write round-tripped byte-identically before reporting.
+    with open(path, "r", encoding="utf-8") as f:
+        written = f.read()
+    if written != ENTRY:
+        raise SystemExit("entry.txt does not match the intended line")
+    print(f"wrote {len(written)} chars to {path}")
 
 
 if __name__ == "__main__":
